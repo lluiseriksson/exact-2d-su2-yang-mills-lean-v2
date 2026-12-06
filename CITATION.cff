@@ -7,7 +7,7 @@ authors:
     given-names: "Lluis"
     email: "editor@airr.science"
     affiliation: "Independent Researcher, Östersund, Sweden"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-06"
 license: "MIT"
 repository-code: "https://github.com/lluiseriksson/exact-2d-su2-yang-mills-lean-v2"
