@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or formalization, please cite the accompanying AIRR manuscript."
+type: software
+title: "Exact Two-Dimensional SU(2) Yang-Mills Theory: Standalone Lean 4.36.0 and Zero-Float SymPy Verification Artifact"
+authors:
+  - family-names: "Eriksson"
+    given-names: "Lluis"
+    email: "editor@airr.science"
+    affiliation: "Independent Researcher, Östersund, Sweden"
+version: "1.0.0"
+date-released: "2026-12-06"
+license: "MIT"
+repository-code: "https://github.com/lluiseriksson/exact-2d-su2-yang-mills-lean-v2"
+url: "https://airr.science/papers/ARR-2026-1DNF7Z9F579X8SQA/"
+keywords:
+  - "Mathematical Physics"
+  - "two-dimensional Yang-Mills theory"
+  - "SU(2) heat kernel"
+  - "Weyl integration"
+  - "Migdal invariance"
+  - "Lean 4"

@@ -1,0 +1,641 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[left=1.15in,right=1.0in,top=1.0in,bottom=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_}
+\newcommand{\decl}[1]{\texttt{\small\nolinkurl{#1}}}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\SU}{\mathrm{SU}(2)}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\calC}{\mathcal{C}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!3},
+  columns=fullflexible
+}
+
+\title{\textbf{Exact Two-Dimensional $\mathrm{SU}(2)$ Yang--Mills Theory: Weyl Integration, Heat-Kernel Positivity, Original-Edge Tree--Cotree Gauge Fixing, and the Exact Simple-Loop Area Law}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{6 December 2026 \quad (Version 2; AIRR Record \texttt{ARR-2026-1DNF7Z9F579X8SQA})}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained analytical proof and a companion zero-dependency formal and symbolic verification of the exact heat-kernel solution of two-dimensional $\SU$ lattice Yang--Mills theory on certified finite combinatorial disk cellulations. Starting from the normalized Haar probability measure on $\SU \simeq S^3$, we derive the Weyl integration formula $\frac{2}{\pi}\int_{-1}^{1}\tilde{f}(x)\sqrt{1-x^2}\,dx$, the uniform first-rail squared-mass law $u = |a|^2 \sim \mathrm{Unif}([0,1])$, and a singularity-free proof of the all-order Chebyshev orbital integral covering the endpoints $x=\pm 1$. We establish scalar character orthogonality, the all-order Clebsch--Gordan product identity, translated character convolution $\chi_n * \chi_m = \frac{\delta_{nm}}{n+1}\chi_n$, and the infinite heat-kernel semigroup $K_s * K_t = K_{s+t}$ ($s,t>0$) by dominated convergence. Using the Jacobi triple product representation of $\vartheta_3(\theta/2, e^{-t/4})$, we prove strict pointwise positivity $K_t(g) > 0$ for all $t>0$ and all $g \in \SU$ without singular trigonometric denominators, confirming that $K_t(g)\,dg$ is a genuine strictly positive probability measure with unit mass.
+
+To close the original-edge lattice integral for arbitrary cellulations---resolving the open bridge of version~1---we define certified simple-boundary combinatorial disk cellulations via transitive orientable rotation systems $(\sigma,\alpha,\varphi=\sigma\alpha)$ with single-cycle exterior boundary $f_\infty$ and sphere Euler characteristic $|V|-|E|+(|F_{\mathrm{int}}|+1)=2$, ruling out isolated dummy vertices, pinched boundaries, and higher-genus anomalies. We treat both fixed-boundary arcs (Regime~A, $|T_{\mathrm{int}}|=|V_{\mathrm{int}}|$, $|E_{\mathrm{int}}\setminus T_{\mathrm{int}}|=|F_{\mathrm{int}}|-1$) and full original-edge integration (Regime~B, $|T|=|V|-1$, $|E\setminus T|=|F_{\mathrm{int}}|$), constructing explicit product-Haar-preserving tree--cotree equivalences, proving simultaneous facial-holonomy transport, and collapsing the dual spanning tree $T^*_{\mathrm{int}}$ by iterated two-face Migdal moves. Under the dimensionless time convention $t_f = g_{\mathrm{YM}}^2 \Area(f)$ and free-boundary (planar-exterior) weighting, this yields the exact simple-loop area law $\E_{\calC}^{\mathrm{edge}}[W_n(H_\partial)] = \exp[-c_n\sum_{f\in F_{\mathrm{int}}} t_f]$ with $c_n = n(n+2)/4$, while on a closed sphere $S^2$ of exterior area $T_{\mathrm{out}}$ the exact Clebsch--Gordan expectation converges to the disk law as $T_{\mathrm{out}}\to\infty$. All analytic identities are classical; the contribution is a complete, anomaly-free end-to-end derivation paired with a standalone zero-Mathlib Lean~4.36.0 formalization of 29 audited algebraic and combinatorial declarations (0 \texttt{sorry}, 0 warnings, 0 custom axioms) and an AST-audited zero-float SymPy verifier at \url{https://github.com/lluiseriksson/exact-2d-su2-yang-mills-lean-v2} (tag \texttt{v1.0.0}). No claim is made regarding four-dimensional continuum Yang--Mills theory or a four-dimensional mass gap.
+\end{abstract}
+
+\section{Introduction, Conventions, and Claim Boundary}\label{sec:intro}
+
+Two-dimensional pure Yang--Mills theory on a compact Lie group is exactly solvable at finite area through Migdal's heat-kernel subdivision invariance \cite{migdal1975}, Rusakov's lattice character expansion \cite{rusakov1990}, Witten's partition-function calculus \cite{witten1991}, and the rigorous continuum constructions of Driver \cite{driver1992}, Sengupta \cite{sengupta1997}, and L\'evy \cite{levy2003}. Version~1 of this record (\url{https://airr.science/papers/ARR-2026-1DNF7Z9F579X8SQA/}) established the compact-group analytic chain and a reduced binary-schedule evaluator, while leaving open the bridge from the unreduced original-edge product-Haar integral to the reduced amplitude for general cellulations with dual cycles (beyond the three-spoke $K_3$ disk), along with several formal hygiene points: explicit statement of the Weyl integration formula and scalar character orthogonality, proof of strict positivity $K_t > 0$ justifying probability terminology, explicit $L^1$ regularity hypotheses for gauge-slice integrals, explicit coupling-scale normalization, and exclusion of degenerate dummy-vertex or higher-genus maps from the combinatorial disk axioms.
+
+Version~2 replaces the earlier version~1 draft with a completely self-contained, rigorously audited treatment that resolves every one of those points directly inside this manuscript and backs the algebraic, combinatorial, and exact-symbolic pillars with open, zero-dependency, CI-verified software artifacts \cite{eriksson2026repo}.
+
+\subsection{Normalization and Physical Conventions}
+Let $dg$ denote the unique bi-invariant normalized Haar probability measure on $\SU$ ($\int_{\SU} dg = 1$). Every irreducible unitary representation of $\SU$ is indexed by an integer $n \in \N = \{0,1,2,\dots\}$ (equivalently spin $j = n/2 \in \frac{1}{2}\N$), with dimension $d_n = n + 1 = 2j + 1$ and real-valued character
+\begin{equation}\label{eq:char-def}
+  \chi_n(g) := U_n\!\left(\tfrac{1}{2}\tr g\right), \qquad W_n(g) := \frac{\chi_n(g)}{d_n} = \frac{\chi_n(g)}{n+1},
+\end{equation}
+where $U_n$ is the Chebyshev polynomial of the second kind ($U_0(x)=1$, $U_1(x)=2x$, $U_{n+2}(x)=2xU_{n+1}(x)-U_n(x)$). We normalize the Lie algebra $\mathfrak{su}(2)$ by the skew-Hermitian Pauli basis $T_a = -\frac{i}{2}\sigma_a$ ($a=1,2,3$), satisfying $[T_a,T_b]=\varepsilon_{abc}T_c$. The associated bi-invariant negative Laplacian $-\Delta_{\SU} = -\sum_{a=1}^{3} \mathcal{L}_{T_a}^2$ acts on the $n$-th isotypic component with quadratic Casimir eigenvalue
+\begin{equation}\label{eq:casimir}
+  c_n := \frac{n(n+2)}{4} = j(j+1) = \frac{d_n^2 - 1}{4}.
+\end{equation}
+For a face $f$ of Euclidean area $\Area(f) > 0$ and two-dimensional Yang--Mills coupling $g_{\mathrm{YM}} > 0$, we define the dimensionless heat-kernel time
+\begin{equation}\label{eq:area-convention}
+  t_f := g_{\mathrm{YM}}^2 \Area(f) > 0, \qquad T_{\mathrm{tot}} := \sum_{f \in F_{\mathrm{int}}} t_f = g_{\mathrm{YM}}^2 \Area(\calC).
+\end{equation}
+Thus setting $g_{\mathrm{YM}} = 1$ identifies $t_f$ directly with $\Area(f)$, while retaining explicit $g_{\mathrm{YM}}^2$ restores physical units throughout. For every $t > 0$ and $g \in \SU$, the heat kernel is defined by the character series
+\begin{equation}\label{eq:hk-def}
+  K_t(g) := \sum_{n=0}^{\infty} d_n\, e^{-t c_n}\, \chi_n(g) = \sum_{n=0}^{\infty} (n+1)\, e^{-t\, n(n+2)/4}\, U_n\!\left(\tfrac{1}{2}\tr g\right).
+\end{equation}
+Convolution on $L^1(\SU, dg)$ is defined by
+\begin{equation}\label{eq:conv-def}
+  (f * h)(g) := \int_{\SU} f(x)\, h(x^{-1}g)\, dx.
+\end{equation}
+
+\subsection{Epistemic Boundaries and Three-Tier Verification Architecture}
+We state the mathematical and computational claim boundary explicitly:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Classical analytic content.} Every mathematical theorem proved here (Weyl integration, Chebyshev orbital law, heat-kernel semigroup, Jacobi-product positivity, tree--cotree gauge fixing, Migdal collapse, and the simple-loop area law) is classical two-dimensional compact-group harmonic analysis and lattice gauge theory \cite{migdal1975,witten1991,driver1992,sengupta1997,levy2003,bump2013}.
+  \item \textbf{Separation from 4D Yang--Mills and cluster expansions.} Nothing in this paper constructs four-dimensional continuum Yang--Mills theory or implies a four-dimensional mass gap. The exact 2D heat-kernel identity proved here is logically independent of the strong-coupling Koteck\'y--Preiss cluster-expansion area-law inequality in \cite{eriksson2026cluster}. For a separate Mathlib-based formalization of Haar measure theory and conditioned original-edge amplitudes, see the companion record \cite{eriksson2026conditioned}; for positive-area heat-kernel evolution, see \cite{eriksson2026evolution}.
+  \item \textbf{Transparent separation of verification tiers.} To eliminate any ambiguity between prose proofs, Lean~4 kernel checks, and symbolic algebra, Table~\ref{tab:tiers} records the exact scope of each verification tier in our companion MIT repository \cite{eriksson2026repo} (tag \texttt{v1.0.0}).
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Exact separation of analytical proofs and automated verification tiers in \cite{eriksson2026repo} (tag \texttt{v1.0.0}).}
+\label{tab:tiers}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{5.8cm} >{\raggedright\arraybackslash}p{5.5cm} @{}}
+\toprule
+\textbf{Tier} & \textbf{Scope Covered} & \textbf{Audit / Tooling Guarantee} \\
+\midrule
+Analytic proofs (Sections~\ref{sec:weyl}--\ref{sec:schedules}) & Real/complex $S^3$ measure theory, Weyl formula, orbital integral, dominated convergence for $K_s*K_t=K_{s+t}$, Jacobi-product positivity $K_t>0$, $L^1$ Fubini/product-Haar invariance of $\Psi_T$, rotation-system disk duality, free-boundary vs.\ closed-$S^2$ limits. & Complete, self-contained, step-by-step proofs directly in this manuscript. \\
+\addlinespace
+Tier~1: Standalone Lean~4.36.0 (\decl{Exact2DSU2YangMills.lean}) & Exact group-level gauge equivalences ($K_3$, arbitrary star, rooted spanning-tree vertex map, global edge-space tree--cotree bijection $\Psi_T$), simultaneous walk-holonomy transport, tree trivialization, Euler/tree--cotree counts + concrete disks ($K_3,W_4,2\times 2$), all-order Chebyshev $U_n(\pm 1)$ \& Clebsch--Gordan, moment recurrences, modewise heat semigroup \& schedule permutation invariance. & Zero Mathlib (\texttt{Init} only); \decl{lean -DwarningAsError=true}; 29 declarations audited by \decl{AuditAxioms.lean}; 0 \texttt{sorry}, 0 warnings, 0 \decl{native_decide}, 0 custom axioms. \\
+\addlinespace
+Tier~2: Zero-float SymPy (\decl{verify_zero_float.py}) & Exact symbolic $S^3$ first-rail moments ($k\le 12$), Weyl moments \& $U_n$ orthogonality ($n,m\le 8$), orbital Chebyshev integral ($m\le 8$ including $\pm 1$), Jacobi triple product $q$-series match through $q^{28}$, noncommutative symbolic word transport on $K_3$ and $2\times 2$ disks, exact $S^2$ Clebsch--Gordan fusion coefficients ($n,p,q\le 4$). & Strict AST audit rejects all float literals, \texttt{float()}, \texttt{evalf}/\texttt{N}, and numerical libraries; \texttt{pytest -W error} 7/7 passing in CI. \\
+\addlinespace
+Tier~3: Numerical diagnostics (\decl{generate_figures.py}) & Character series vs.\ Jacobi product cross-check (max $|\Delta| < 10^{-12}$), Weyl unit-mass quadrature, $S^2\to \R^2$ convergence plots, vector PDF figures. & Strictly separated from Tier~2; reproducible script generating Figures~\ref{fig:hk-area}--\ref{fig:tree-cotree}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Haar Measure on \texorpdfstring{$\mathrm{SU}(2)\simeq S^3$}{SU(2) = S3}, Weyl Integration, and Orbital Law}\label{sec:weyl}
+
+Every element $g \in \SU$ admits a unique representation
+\begin{equation}\label{eq:su2-param}
+  g = \begin{pmatrix} a & b \\ -\bar{b} & \bar{a} \end{pmatrix}, \qquad a = x_0 + i x_1,\;\; b = x_2 + i x_3,\qquad |a|^2 + |b|^2 = \sum_{j=0}^{3} x_j^2 = 1,
+\end{equation}
+identifying $\SU$ diffeomorphically with the unit 3-sphere $S^3 \subset \R^4$. Left multiplication $h \mapsto g h$ and right multiplication $h \mapsto h g$ act on $\R^4 \cong \C^2$ as real-linear orthogonal transformations ($\mathrm{SO}(4)$ isometries), preserving the normalized spherical surface measure $\sigma_{S^3}$ ($\int_{S^3} d\sigma_{S^3} = 1$, where the Euclidean 3-volume of $S^3$ is $2\pi^2$). By uniqueness of normalized Haar measure on a compact Hausdorff group, the transported Haar probability measure $dg$ coincides identically with $d\sigma_{S^3}$.
+
+\subsection{First-Rail Squared-Mass Law and Weyl Integration Formula}
+\begin{proposition}[Uniform first-rail squared mass and moment law]\label{prop:first-rail}
+Under normalized Haar measure $dg$ on $\SU$, the squared modulus $u(g) := |a|^2 \in [0,1]$ of the $(1,1)$-entry is uniformly distributed on $[0,1]$: for every bounded Borel function $\phi : [0,1] \to \C$,
+\begin{equation}\label{eq:first-rail}
+  \int_{\SU} \phi(|a|^2)\,dg = \int_0^1 \phi(u)\,du, \qquad\text{and in particular}\qquad \int_{\SU} |a|^{2k}\,dg = \frac{1}{k+1} \quad (k \in \N).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Use Hopf coordinates on $S^3$:
+\[
+  a = \cos\alpha\, e^{i\phi_1}, \qquad b = \sin\alpha\, e^{i\phi_2}, \qquad \alpha \in [0,\tfrac{\pi}{2}],\;\; \phi_1, \phi_2 \in [0,2\pi).
+\]
+The induced Riemannian metric on $S^3$ is $ds^2 = d\alpha^2 + \cos^2\alpha\,d\phi_1^2 + \sin^2\alpha\,d\phi_2^2$, whose normalized volume element is
+\[
+  dg = \frac{1}{2\pi^2} \cos\alpha\sin\alpha\,d\alpha\,d\phi_1\,d\phi_2.
+\]
+Integrating out $\phi_1, \phi_2 \in [0,2\pi)$ contributes $(2\pi)^2$, leaving the radial density $2\cos\alpha\sin\alpha\,d\alpha$ on $[0,\pi/2]$. Substituting $u = \cos^2\alpha$ gives $du = -2\cos\alpha\sin\alpha\,d\alpha$ with $u(0)=1$ and $u(\pi/2)=0$, so $\int_{\SU}\phi(|a|^2)\,dg = \int_0^1 \phi(u)\,du$. Setting $\phi(u) = u^k$ yields $M_k = \int_0^1 u^k\,du = (k+1)^{-1}$, which equivalently satisfies the moment recurrence $(k+2)M_{k+1} = (k+1)M_k$ with $M_0 = 1$ (verified in Lean~4 as \texttt{firstRailMoment\_closed\_form}) and uniquely identifies the pushforward probability measure on $[0,1]$ by Weierstrass polynomial density.
+\end{proof}
+
+\begin{theorem}[Weyl integration formula for $\SU$ class functions]\label{thm:weyl}
+Every $g \in \SU$ is conjugate to $\mathrm{diag}(e^{i\theta}, e^{-i\theta})$ for a unique class angle $\theta \in [0,\pi]$ determined by $x := \frac{1}{2}\tr g = \mathrm{Re}(a) = \cos\theta \in [-1,1]$. For every integrable class function $f \in L^1(\SU, dg)$, writing $f(g) = \tilde{f}(\frac{1}{2}\tr g)$,
+\begin{equation}\label{eq:weyl}
+  \int_{\SU} f(g)\,dg = \frac{2}{\pi}\int_0^\pi \tilde{f}(\cos\theta)\,\sin^2\theta\,d\theta = \frac{2}{\pi}\int_{-1}^{1} \tilde{f}(x)\sqrt{1-x^2}\,dx.
+\end{equation}
+In particular, the Weyl moments of $x = \frac{1}{2}\tr g$ are $\mu_{2k+1} = 0$ and $\mu_{2k} = \frac{C_k}{4^k} = \frac{1}{(k+1)4^k}\binom{2k}{k}$ ($k\in\N$), where $C_k$ is the $k$-th Catalan number.
+\end{theorem}
+
+\begin{proof}
+Parameterize $S^3$ by polar angle $\theta \in [0,\pi]$ along the $x_0$-axis: $x_0 = \cos\theta$ and $(x_1,x_2,x_3) = \sin\theta\,\omega$ with $\omega \in S^2$. Since the Euclidean area of $S^2$ is $4\pi$ and the volume of $S^3$ is $2\pi^2$, the normalized spherical measure decomposes as
+\[
+  dg = \frac{\sin^2\theta\,d\theta\,d\mathrm{Area}_{S^2}(\omega)}{2\pi^2} = \frac{2}{\pi}\sin^2\theta\,d\theta\,d\sigma_{S^2}(\omega).
+\]
+A class function depends only on $\frac{1}{2}\tr g = x_0 = \cos\theta$, so integrating over $\omega \in S^2$ gives $\frac{2}{\pi}\int_0^\pi \tilde{f}(\cos\theta)\sin^2\theta\,d\theta$. Substituting $x = \cos\theta$ ($dx = -\sin\theta\,d\theta$, $\sin\theta = \sqrt{1-x^2} \ge 0$ on $[0,\pi]$) gives the second equality in~\eqref{eq:weyl}. For $\tilde{f}(x)=x^m$, odd moments vanish by $x \mapsto -x$, while even moments obey the integration-by-parts recurrence $(2k+4)\mu_{2k+2} = (2k+1)\mu_{2k}$ with $\mu_0 = 1$, matching $\mu_{2k} = C_k/4^k$ via the integer recurrence $(k+1)\binom{2k+2}{k+1} = 2(2k+1)\binom{2k}{k}$ (verified in Lean~4 as \texttt{weylMoment\_centralBinom\_recurrence}).
+\end{proof}
+
+\subsection{Singularity-Free All-Order Chebyshev Orbital Integral}
+\begin{theorem}[All-order orbital Chebyshev law]\label{thm:orbital}
+For every $m \in \N$ and every $a, b \in \SU$ (including the central endpoints $a = \pm I$ and $b = \pm I$),
+\begin{equation}\label{eq:orbital}
+  \int_{\SU} U_m\!\left(\tfrac{1}{2}\tr(k a k^{-1} b)\right) dk = \frac{U_m(\tfrac{1}{2}\tr a)\,U_m(\tfrac{1}{2}\tr b)}{m+1}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Diagonalize $a = h_1 D_\alpha h_1^{-1}$ and $b = h_2 D_\beta h_2^{-1}$ with $D_\alpha = \mathrm{diag}(e^{i\alpha}, e^{-i\alpha})$, $D_\beta = \mathrm{diag}(e^{i\beta}, e^{-i\beta})$, $\alpha,\beta \in [0,\pi]$. By cyclicity of the trace and left/right Haar invariance under $k \mapsto h_2 k h_1^{-1}$, the integral equals $\int_{\SU} U_m(\frac{1}{2}\tr(k D_\alpha k^{-1} D_\beta))\,dk$. Writing $k = \begin{pmatrix} p & q \\ -\bar{q} & \bar{p} \end{pmatrix}$ with $|p|^2 = u \in [0,1]$ and $|q|^2 = 1-u$, direct matrix multiplication gives
+\[
+  k D_\alpha k^{-1} = \begin{pmatrix} u e^{i\alpha} + (1-u) e^{-i\alpha} & p q (e^{i\alpha}-e^{-i\alpha}) \\ -\bar{p}\bar{q}(e^{i\alpha}-e^{-i\alpha}) & (1-u)e^{i\alpha} + u e^{-i\alpha} \end{pmatrix},
+\]
+and therefore
+\begin{equation}\label{eq:orbital-linear}
+  \begin{aligned}
+    \tfrac{1}{2}\tr(k D_\alpha k^{-1} D_\beta)
+    &= \tfrac{1}{2}\Bigl[\bigl(u e^{i\alpha}+(1-u)e^{-i\alpha}\bigr)e^{i\beta}
+       + \bigl((1-u)e^{i\alpha}+u e^{-i\alpha}\bigr)e^{-i\beta}\Bigr] \\
+    &= u\cos(\alpha+\beta) + (1-u)\cos(\alpha-\beta) = \cos\alpha\cos\beta - (2u-1)\sin\alpha\sin\beta.
+  \end{aligned}
+\end{equation}
+By Proposition~\ref{prop:first-rail}, the $\SU$ integral reduces identically to the one-variable integral
+\[
+  I_m(\alpha,\beta) := \int_0^1 U_m\bigl(u\cos(\alpha+\beta) + (1-u)\cos(\alpha-\beta)\bigr)\,du.
+\]
+\emph{Case 1: $\sin\alpha\sin\beta \neq 0$.} Since the Chebyshev polynomial of the first kind $T_{m+1}(\cos\varphi)=\cos((m+1)\varphi)$ satisfies $T'_{m+1}(w) = (m+1)U_m(w)$ everywhere on $\R$, the fundamental theorem of calculus gives
+\begin{align*}
+  I_m(\alpha,\beta)
+  &= \frac{T_{m+1}(\cos(\alpha+\beta)) - T_{m+1}(\cos(\alpha-\beta))}{(m+1)\bigl(\cos(\alpha+\beta) - \cos(\alpha-\beta)\bigr)} \\
+  &= \frac{\cos((m+1)(\alpha+\beta)) - \cos((m+1)(\alpha-\beta))}{(m+1)(-2\sin\alpha\sin\beta)} \\
+  &= \frac{-2\sin((m+1)\alpha)\sin((m+1)\beta)}{-2(m+1)\sin\alpha\sin\beta}
+   = \frac{U_m(\cos\alpha)\,U_m(\cos\beta)}{m+1}.
+\end{align*}
+\emph{Case 2: $\sin\alpha = 0$ or $\sin\beta = 0$.} By symmetry assume $\alpha \in \{0,\pi\}$, so $\cos\alpha = \varepsilon \in \{+1,-1\}$ and $\sin\alpha = 0$. Then \eqref{eq:orbital-linear} is constant in $u$ and equals $\varepsilon\cos\beta$. Because $U_m(-x) = (-1)^m U_m(x)$ and $U_m(\varepsilon) = \varepsilon^m (m+1)$ (proved in Lean~4 as \texttt{chebU\_one} and \texttt{chebU\_neg\_one}), we obtain
+\[
+  I_m(\alpha,\beta) = U_m(\varepsilon\cos\beta) = \varepsilon^m U_m(\cos\beta) = \frac{U_m(\varepsilon)\,U_m(\cos\beta)}{m+1}.
+\]
+In both cases no division by a vanishing sine enters the statement or endpoint proof.
+\end{proof}
+
+\section{Character Orthogonality, Clebsch--Gordan, and Translated Convolution}\label{sec:chars}
+
+\begin{lemma}[Scalar character orthogonality and Clebsch--Gordan rule]\label{lem:ortho-cg}
+For all $n, m \in \N$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Scalar orthogonality:}
+  \begin{equation}\label{eq:char-ortho}
+    \int_{\SU} \chi_n(g)\,\chi_m(g)\,dg = \delta_{nm}.
+  \end{equation}
+  \item \emph{All-order Clebsch--Gordan product rule:} for $m \le n$ and every $x \in \R$,
+  \begin{equation}\label{eq:cg}
+    U_n(x)\,U_m(x) = \sum_{j=0}^{m} U_{n+m-2j}(x).
+  \end{equation}
+  \item \emph{Triple character integral (fusion coefficient):} for all $n,p,q \in \N$,
+  \begin{equation}\label{eq:fusion}
+    N_{n,p}^{q} := \int_{\SU} \chi_n(g)\chi_p(g)\chi_q(g)\,dg =
+    \begin{cases}
+      1, & \text{if } |p-q| \le n \le p+q \text{ and } n+p+q \in 2\N,\\
+      0, & \text{otherwise.}
+    \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) By Theorem~\ref{thm:weyl} and $\chi_n(\cos\theta)\sin\theta = \sin((n+1)\theta)$ (which holds continuously at $\theta=0,\pi$),
+\begin{align*}
+  \int_{\SU}\chi_n(g)\chi_m(g)\,dg
+  &= \frac{2}{\pi}\int_0^\pi \sin((n+1)\theta)\sin((m+1)\theta)\,d\theta \\
+  &= \frac{1}{\pi}\int_0^\pi \bigl[\cos((n-m)\theta) - \cos((n+m+2)\theta)\bigr]\,d\theta
+   = \delta_{nm}.
+\end{align*}
+(ii) By strong induction on $m$: $m=0$ is $U_n\cdot 1 = U_n$; $m=1$ ($n\ge 1$) is $2x U_n = U_{n+1}+U_{n-1}$; for $m=k+2 \le n$, substituting $U_{k+2} = 2x U_{k+1} - U_k$ and $2x U_n = U_{n+1}+U_{n-1}$ gives
+\begin{align*}
+  U_n U_{k+2}
+  &= U_{n+1} U_{k+1} + U_{n-1} U_{k+1} - U_n U_k \\
+  &= \sum_{j=0}^{k+1} U_{n+k+2-2j} + \sum_{j=0}^{k+1} U_{n+k-2j} - \sum_{j=0}^{k} U_{n+k-2j}
+   = \sum_{j=0}^{k+2} U_{n+k+2-2j},
+\end{align*}
+which is proved formally over $\Z$ in Lean~4 (\decl{chebU_clebsch_gordan}) and holds as a polynomial identity in $\R[x]$.
+(iii) Expanding $\chi_p\chi_q$ via (ii) and applying (i) gives $N_{n,p}^q = 1$ iff $n$ appears in $\{|p-q|, |p-q|+2,\dots,p+q\}$.
+\end{proof}
+
+\begin{theorem}[All-order translated character convolution]\label{thm:char-conv}
+For all $n, m \in \N$ and every $g \in \SU$,
+\begin{equation}\label{eq:char-conv}
+  (\chi_n * \chi_m)(g) = \int_{\SU} \chi_n(x)\,\chi_m(x^{-1}g)\,dx = \frac{\delta_{nm}}{n+1}\,\chi_n(g).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $\chi_n$ and $\chi_m$ are continuous on compact $\SU$, Fubini's theorem applies to the product integral against $dk\,dx$. Replacing $x$ by $k^{-1} x k$ leaves $dx$ invariant (by bi-invariance of Haar measure) and leaves $\chi_n(k^{-1}xk)=\chi_n(x)$ invariant (as a class function), while $\chi_m((k^{-1}xk)^{-1}g) = \chi_m(k^{-1} x^{-1} k g) = \chi_m(k g k^{-1} x^{-1})$. Averaging over $k \in \SU$, applying Fubini, and invoking Theorem~\ref{thm:orbital} with $a = g$ and $b = x^{-1}$ yields
+\begin{align*}
+  (\chi_n * \chi_m)(g)
+  &= \int_{\SU} \chi_n(x) \left(\int_{\SU} \chi_m(k g k^{-1} x^{-1})\,dk\right) dx
+   = \int_{\SU} \chi_n(x)\,\frac{\chi_m(g)\,\chi_m(x^{-1})}{m+1}\,dx \\
+  &= \frac{\chi_m(g)}{m+1}\int_{\SU} \chi_n(x)\,\chi_m(x)\,dx
+   = \frac{\delta_{nm}}{n+1}\,\chi_n(g),
+\end{align*}
+where we used $\tr(x^{-1}) = \tr(\bar{x}^T) = \tr(x)$ for $x \in \SU$ (so $\chi_m(x^{-1})=\chi_m(x)$) and Lemma~\ref{lem:ortho-cg}(i).
+\end{proof}
+
+\section{Infinite Heat-Kernel Semigroup and Strict Positivity}\label{sec:heat}
+
+\begin{theorem}[Uniform convergence and infinite heat-kernel semigroup]\label{thm:semigroup}
+For every $t > 0$, the series \eqref{eq:hk-def} converges absolutely and uniformly on $\SU$ to a smooth, real-valued class function $K_t \in C^\infty(\SU)$ satisfying $K_t(g^{-1}) = K_t(g)$, unit Haar mass $\int_{\SU} K_t(g)\,dg = 1$, and the semigroup identity
+\begin{equation}\label{eq:semigroup}
+  (K_s * K_t)(g) = \int_{\SU} K_s(x)\,K_t(x^{-1}g)\,dx = K_{s+t}(g) \qquad (\forall s, t > 0,\;\forall g \in \SU).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $\chi_n(g) = U_n(\cos\theta) = \sum_{r=0}^{n} e^{i(n-2r)\theta}$, we have the uniform bound $|\chi_n(g)| \le n + 1 = d_n$ for all $g \in \SU$. Hence every term of \eqref{eq:hk-def} is bounded in magnitude by $M_n(t) := (n+1)^2 e^{-t n(n+2)/4}$. For any $t > 0$, $\sum_{n=0}^{\infty} M_n(t) < \infty$ by the ratio test, so the partial sums $K_t^{(N)}(g) := \sum_{n=0}^{N} d_n e^{-t c_n} \chi_n(g)$ converge uniformly on $\SU$ to a continuous class function $K_t$ (and in fact $C^\infty$ by the same majorant on all derivatives). Integrating term-by-term with Lemma~\ref{lem:ortho-cg}(i) against $\chi_0 \equiv 1$ yields $\int_{\SU} K_t(g)\,dg = d_0 e^{-t c_0} = 1$.
+
+For $s,t>0$ and cutoff $N$, linearity and Theorem~\ref{thm:char-conv} give
+\[
+  (K_s^{(N)} * K_t^{(N)})(g)
+  = \sum_{n=0}^{N}\sum_{m=0}^{N} d_n d_m e^{-s c_n - t c_m} (\chi_n * \chi_m)(g)
+  = \sum_{n=0}^{N} d_n e^{-(s+t)c_n}\chi_n(g)
+  = K_{s+t}^{(N)}(g),
+\]
+using $d_n^2 / (n+1) = d_n$ (formalized algebraically in Lean~4 as \texttt{heatMode\_semigroup}). Moreover, $|K_s^{(N)}(x) K_t^{(N)}(x^{-1}g)| \le \bigl(\sum_{n\ge 0} M_n(s)\bigr)\bigl(\sum_{m\ge 0} M_m(t)\bigr) < \infty$ uniformly in $N$ and $x \in \SU$. Since $dg$ is a finite measure, dominated convergence passes $N \to \infty$ inside the Haar integral and yields \eqref{eq:semigroup}.
+\end{proof}
+
+Version~1 proved unit mass $\int_{\SU} K_t(g)\,dg = 1$ but did not establish pointwise positivity $K_t(g) > 0$, which is necessary to interpret $K_t(g)\,dg$ as a genuine probability measure rather than merely a unit-mass signed density. We close this gap completely by an elementary, singularity-free Jacobi triple product proof.
+
+\begin{theorem}[Strict positivity of the $\SU$ heat kernel]\label{thm:positivity}
+For every $t > 0$ and every $g \in \SU$ with $x = \frac{1}{2}\tr g = \cos\theta \in [-1,1]$, setting $q := e^{-t/4} \in (0,1)$, the heat kernel admits the exact representation
+\begin{equation}\label{eq:jacobi-hk}
+  K_t(g) = \left[\prod_{m=1}^{\infty} (1 - q^{2m})\bigl(1 + 2 q^{2m-1} x + q^{4m-2}\bigr)\right]
+  \sum_{m=1}^{\infty} \frac{q^{2m-2}}{1 + 2 q^{2m-1} x + q^{4m-2}}.
+\end{equation}
+Consequently $K_t(g) > 0$ for all $t > 0$ and all $g \in \SU$, and $K_t(g)\,dg$ is a strictly positive smooth probability measure on $\SU$.
+\end{theorem}
+
+\begin{proof}
+Since $c_n = ((n+1)^2 - 1)/4$, setting $k = n + 1 \ge 1$ and $q = e^{-t/4} \in (0,1)$ rewrites \eqref{eq:hk-def} as
+\[
+  K_t(\cos\theta) = q^{-1} \sum_{k=1}^{\infty} k\, q^{k^2}\, U_{k-1}(\cos\theta).
+\]
+Consider the Jacobi theta function $\vartheta_3(\theta/2, q) := 1 + 2\sum_{k=1}^{\infty} q^{k^2}\cos(k\theta)$. By the classical Jacobi triple product identity \cite[Ch.~XXI]{whittakerwatson1927}, valid absolutely and uniformly for $|q| < 1$ and $\theta \in \R$,
+\begin{equation}\label{eq:jtp}
+  \vartheta_3(\theta/2, q) = \prod_{m=1}^{\infty} (1 - q^{2m})\bigl(1 + 2 q^{2m-1}\cos\theta + q^{4m-2}\bigr).
+\end{equation}
+For every $m \ge 1$ and every $x = \cos\theta \in [-1,1]$, the quadratic factor satisfies
+\[
+  1 + 2 q^{2m-1} x + q^{4m-2} \ge (1 - q^{2m-1})^2 > 0,
+\]
+and $1 - q^{2m} > 0$, so $\vartheta_3(\theta/2, q) > 0$ everywhere on $\R$ and the infinite product converges uniformly with all $\theta$-derivatives. Differentiating both sides of \eqref{eq:jtp} with respect to $\theta$ gives, for every $\theta \in \R$,
+\[
+  -\frac{\partial}{\partial\theta}\vartheta_3(\theta/2, q)
+  = 2 \sum_{k=1}^{\infty} k\, q^{k^2}\sin(k\theta)
+  = \vartheta_3(\theta/2, q) \sum_{m=1}^{\infty} \frac{2 q^{2m-1}\sin\theta}{1 + 2 q^{2m-1}\cos\theta + q^{4m-2}}.
+\]
+For $\theta \in (0,\pi)$, dividing both sides by $2 q \sin\theta > 0$ yields \eqref{eq:jacobi-hk} immediately because $\sin(k\theta)/\sin\theta = U_{k-1}(\cos\theta)$. Since both sides of \eqref{eq:jacobi-hk} are continuous functions of $x = \cos\theta$ on the entire closed interval $[-1,1]$ (the series on the right is majorized by $\sum_{m\ge 1} q^{2m-2}/(1-q)^2 < \infty$), equality extends to the endpoints $x = \pm 1$ ($\theta = 0,\pi$) by continuity. Every factor in the infinite product and every term in the sum is strictly positive for $q \in (0,1)$ and $x \in [-1,1]$, so $K_t(g) > 0$ everywhere on $\SU$. Combined with $\int_{\SU} K_t(g)\,dg = 1$ from Theorem~\ref{thm:semigroup}, $K_t(g)\,dg$ is a strictly positive probability measure on $\SU$.
+\end{proof}
+
+\begin{remark}
+Identity \eqref{eq:jacobi-hk} is additionally verified symbolically as an exact formal power-series identity in $\mathbb{Q}[x][[q]]$ through degree $q^{28}$ in our zero-float SymPy verifier \cite{eriksson2026repo} and numerically across $t \in [0.25, 4.0]$ with discrepancy $< 10^{-12}$ (Figure~\ref{fig:hk-area}a).
+\end{remark}
+
+\section{Two-Face Migdal Move and Measure-Preserving Gauge Maps}\label{sec:migdal-local}
+
+\begin{theorem}[Two-face Migdal subdivision move]\label{thm:migdal}
+For all $a, b \in \SU$ and all $s, t > 0$,
+\begin{equation}\label{eq:migdal}
+  \int_{\SU} K_s(a x)\, K_t(x^{-1} b)\, dx = K_{s+t}(a b).
+\end{equation}
+Equivalently, reversing the shared edge orientation gives $\int_{\SU} K_s(a x^{-1})\,K_t(x b)\,dx = K_{s+t}(ab)$.
+\end{theorem}
+
+\begin{proof}
+Perform the left-Haar-invariant change of variables $y = ax$ ($x = a^{-1}y$, $x^{-1}b = y^{-1}ab$) and apply Theorem~\ref{thm:semigroup}:
+\[
+  \int_{\SU} K_s(ax)\,K_t(x^{-1}b)\,dx = \int_{\SU} K_s(y)\,K_t(y^{-1}ab)\,dy = (K_s * K_t)(ab) = K_{s+t}(ab).
+\]
+The reversed-edge version follows by $x \mapsto x^{-1}$ (Haar inversion invariance).
+\end{proof}
+
+\subsection{Regularity-Explicit Finite-Star and Rooted-Tree Measure Preservation}
+For any finite index set $I$, write $d\mu_I := \bigotimes_{i \in I} dg_i$ for the normalized product Haar probability measure on $\SU^I$.
+
+\begin{proposition}[Arbitrary finite-valence star gauge fixing]\label{prop:star}
+Let $I$ be any finite set. The diffeomorphism $\Phi_I : \SU \times \SU^I \to \SU \times \SU^I$ defined by
+\begin{equation}\label{eq:star-map}
+  \Phi_I(x, y) := \bigl(x, (x^{-1} y_i)_{i \in I}\bigr), \qquad \Phi_I^{-1}(u, v) = \bigl(u, (u v_i)_{i \in I}\bigr)
+\end{equation}
+preserves the product Haar measure: $(\Phi_I)_*(dg \otimes d\mu_I) = dg \otimes d\mu_I$. Moreover, for every integrable function $F \in L^1(\SU \times \SU^I, dg \otimes d\mu_I; \C)$ (and in particular every continuous or bounded measurable $F$) that is invariant under the diagonal left action $(x, y) \mapsto (g x, (g y_i)_{i \in I})$ for all $g \in \SU$,
+\begin{equation}\label{eq:star-slice}
+  \int_{\SU \times \SU^I} F(x, y)\,dg(x)\,d\mu_I(y) = \int_{\SU^I} F(1, v)\,d\mu_I(v).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Explicit left/right inversion $\Phi_I^{-1}\circ\Phi_I = \mathrm{id}$ and $\Phi_I\circ\Phi_I^{-1} = \mathrm{id}$ is immediate (and proved for any group $G$ in Lean~4 as \decl{finiteStarGaugeEquiv}). For any non-negative Borel test function $\psi : \SU \times \SU^I \to [0,\infty]$, Tonelli's theorem and left-Haar invariance of $d\mu_I$ at each fixed $u \in \SU$ yield
+\[
+  \int \psi(\Phi_I^{-1}(u, v))\,d\mu_I(v)\,dg(u) = \int \psi(u, y)\,d\mu_I(y)\,dg(u),
+\]
+proving $(\Phi_I)_*(dg \otimes d\mu_I) = dg \otimes d\mu_I$. If $F \in L^1(dg \otimes d\mu_I)$ is diagonally left-invariant, then $F(\Phi_I^{-1}(u,v)) = F(u \cdot 1, (u v_i)_i) = F(1, v)$ for all $u,v$ (\decl{finiteStar_diag_invariant_slice}). By change of variables and Fubini's theorem, $\int F(x,y)\,dg(x)\,d\mu_I(y) = \int_{\SU} \bigl(\int_{\SU^I} F(1,v)\,d\mu_I(v)\bigr)\,dg(u) = \int_{\SU^I} F(1,v)\,d\mu_I(v)$ since $\int_{\SU} dg(u) = 1$.
+\end{proof}
+
+\begin{remark}[Non-integrable functions and totalized Bochner integrals]
+The $L^1$ hypothesis in Proposition~\ref{prop:star} cannot be dropped for classical Lebesgue integrals: if $A \subset \SU^I$ is non-Haar-measurable, $F(x,y)=\mathbf{1}_A(x^{-1}y)$ is diagonally invariant but non-measurable. In Mathlib's totalized Bochner integral convention, both sides default to $0$ for non-integrable $F$, whereas every heat-kernel application involves smooth bounded densities $F \in C^\infty(\SU \times \SU^I) \subset L^1$.
+\end{remark}
+
+\begin{corollary}[Cyclic three-spoke $K_3$ disk identity]\label{cor:k3}
+For all fixed boundary arcs $a,b,c \in \SU$ and face areas $t_1, t_2, t_3 > 0$,
+\begin{equation}\label{eq:k3}
+  \int_{\SU^3} K_{t_1}(x a y^{-1})\, K_{t_2}(y b z^{-1})\, K_{t_3}(z c x^{-1})\,dx\,dy\,dz = K_{t_1+t_2+t_3}(abc).
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Specialize Proposition~\ref{prop:star} to $I = \{1,2\}$ ($\Phi(x,y,z) = (x, x^{-1}y, x^{-1}z)$, Lean~4 \decl{threeSpokeGaugeEquiv}). Under $(x,y,z) = (u, uv, uw)$, the three face holonomies conjugate simultaneously by $u$ (\decl{threeSpoke_holonomies_conjugate}), so class invariance of $K_{t_i}$ removes $u$ identically (\decl{threeSpoke_class_density_factorizes}) and reduces \eqref{eq:k3} to
+\[
+  \int_{\SU^2} K_{t_1}(a v^{-1})\, K_{t_2}(v b w^{-1})\, K_{t_3}(w c)\,dv\,dw.
+\]
+Applying Theorem~\ref{thm:migdal} first to $w$ gives $K_{t_2+t_3}(v b c)$ and then to $v$ gives $K_{t_1+t_2+t_3}(abc)$ with the exact noncommutative boundary ordering $abc$.
+\end{proof}
+
+\begin{proposition}[Global rooted spanning-tree vertex coordinate map]\label{prop:vertex-tree}
+Let $T$ be a rooted spanning tree on a finite vertex set $V$ indexed by $\{0,1,\dots,n\}$ with root $0$ and parent function $p : \{1,\dots,n\} \to \{0,\dots,n\}$ satisfying $p(k) < k$. Then the triangular map $\Psi_T^{\mathrm{vert}} : \SU^{n+1} \to \SU^{n+1}$ given by
+\[
+  (\Psi_T^{\mathrm{vert}}(x))_0 = x_0, \qquad (\Psi_T^{\mathrm{vert}}(x))_k = x_{p(k)}^{-1} x_k \quad (1 \le k \le n)
+\]
+is a diffeomorphism preserving $\bigotimes_{k=0}^{n} dg_k$, with explicit recursive inverse $x_0 = v_0$, $x_k = x_{p(k)} v_k$.
+\end{proposition}
+
+\begin{proof}
+Left and right inversion are proved by strong induction on $k$ in Lean~4 (\texttt{vertexTreeGaugeEquiv}). Measure preservation follows by induction on $n$: splitting off the final coordinate $x_n$ applies left translation by $x_{p(n)}^{-1}$ (which depends only on $(x_0,\dots,x_{n-1})$) to the independent Haar factor $dg_n$, preserving $dg_n$ fiberwise by Tonelli's theorem.
+\end{proof}
+
+\section{Certified Combinatorial Disks and Original-Edge Tree--Cotree Closure}\label{sec:tree-cotree}
+
+A central critique of version~1 was twofold: (1) its abstract cellulation structure enforced only dual-graph connectedness and $|V|-|E|+|F|=1$, which fails to rule out higher-genus maps padded with $2g$ isolated dummy vertices or multi-component/pinched boundaries; and (2) beyond the three-spoke $K_3$ disk, it did not bridge the unreduced original-edge integral over $\SU^E$ to the post-gauge-fixed amplitude. We now close both gaps completely.
+
+\subsection{Anomaly-Free Combinatorial Disk Cellulations}
+\begin{definition}[Certified simple-boundary combinatorial disk cellulation]\label{def:disk}
+A \emph{certified finite combinatorial disk cellulation} is a tuple $\calC = (H, \alpha, \sigma, f_\infty, \{t_f\}_{f \in F_{\mathrm{int}}})$ consisting of:
+\begin{enumerate}[label=(D\arabic*),leftmargin=2.6em,itemsep=2pt]
+  \item A finite nonempty set of half-edges $H$ with a fixed-point-free involution $\alpha : H \to H$ ($\alpha^2 = \mathrm{id}$, $\alpha(h)\neq h$), whose orbits define the finite edge set $E := H/\langle\alpha\rangle$ ($|H|=2|E|$).
+  \item A vertex-rotation permutation $\sigma : H \to H$ whose cycles define the vertex set $V := H/\langle\sigma\rangle$ (so every vertex has degree $\ge 1$; \emph{no isolated dummy vertices can exist}).
+  \item A face-boundary permutation $\varphi := \sigma \circ \alpha : H \to H$ whose cycles partition into a nonempty set of bounded interior faces $F_{\mathrm{int}}$ ($|F_{\mathrm{int}}| \ge 1$) and a single distinguished exterior face cycle $f_\infty$.
+  \item \emph{Primal connectedness:} the permutation group $\langle \sigma, \alpha \rangle$ acts transitively on $H$ (equivalently the primal graph $G_{\mathrm{primal}} = (V, E)$ is connected).
+  \item \emph{Zero-genus sphere Euler certificate:}
+  \begin{equation}\label{eq:disk-euler}
+    |V| - |E| + (|F_{\mathrm{int}}| + 1) = 2 \qquad \Longleftrightarrow \qquad |V| - |E| + |F_{\mathrm{int}}| = 1.
+  \end{equation}
+  \item \emph{Simple Jordan boundary:} the single exterior cycle $f_\infty$ has length $L \ge 1$ and visits $L$ distinct boundary vertices $V_\partial \subseteq V$ along $L$ distinct boundary edges $E_\partial \subseteq E$, such that every $e \in E_\partial$ separates $f_\infty$ from a face in $F_{\mathrm{int}}$ (no boundary bridges or pinched vertices) and every internal edge $e \in E_{\mathrm{int}} := E \setminus E_\partial$ has both half-edges on faces in $F_{\mathrm{int}}$.
+  \item Positive face areas $t_f > 0$ for every $f \in F_{\mathrm{int}}$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Topological adequacy and exact tree--cotree counting]\label{lem:disk-counts}
+Let $\calC$ be a certified simple-boundary combinatorial disk cellulation with $V = V_{\mathrm{int}} \sqcup V_\partial$, $E = E_{\mathrm{int}} \sqcup E_\partial$, and $|V_\partial| = |E_\partial| = L \ge 1$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item The closed orientable combinatorial surface $\hat{\calC} = (H,\alpha,\sigma)$ obtained by capping $f_\infty$ has genus $g(\hat{\calC}) = 1 - \frac{1}{2}(|V|-|E|+|F_{\mathrm{int}}|+1) = 0$ (a combinatorial 2-sphere), so $\calC = \hat{\calC}\setminus f_\infty$ is a genuine combinatorial disk with connected internal dual graph $G_{\mathrm{dual}}$ on $F_{\mathrm{int}}$.
+  \item \emph{Interior Euler balance:} $|V_{\mathrm{int}}| + |F_{\mathrm{int}}| = |E_{\mathrm{int}}| + 1$, hence $|V_{\mathrm{int}}| \le |E_{\mathrm{int}}|$.
+  \item \emph{Regime~A (fixed boundary arcs):} contracting $V_\partial$ to a single root vertex produces a connected graph on $|V_{\mathrm{int}}|+1$ vertices with edge set $E_{\mathrm{int}}$; any spanning tree $T_{\mathrm{int}} \subseteq E_{\mathrm{int}}$ of this contracted graph has $|T_{\mathrm{int}}| = |V_{\mathrm{int}}|$ edges, and its complement $C_{\mathrm{int}} := E_{\mathrm{int}}\setminus T_{\mathrm{int}}$ has $|C_{\mathrm{int}}| = |F_{\mathrm{int}}| - 1$ edges and forms a spanning tree $T^*_{\mathrm{int}}$ of the internal dual graph $G_{\mathrm{dual}}$.
+  \item \emph{Regime~B (all original edges):} choosing any root vertex $r \in V_\partial$ and any boundary edge $e_* \in E_\partial$ incident to $r$, the boundary path $P_\partial := E_\partial \setminus \{e_*\}$ has $L-1$ edges, and $T := P_\partial \sqcup T_{\mathrm{int}}$ is a rooted spanning tree of the entire primal graph $G_{\mathrm{primal}}$ with $|T| = |V| - 1 = |V_{\mathrm{int}}| + (L-1)$ edges. Its cotree $E \setminus T = \{e_*\} \sqcup C_{\mathrm{int}}$ has $|E\setminus T| = |F_{\mathrm{int}}|$ edges, consisting of the single closing boundary edge $e_*$ together with the dual spanning tree $T^*_{\mathrm{int}}$ of $G_{\mathrm{dual}}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Transitivity of $\langle\sigma,\alpha\rangle$ on $H$ implies $\hat{\calC}$ is a connected closed orientable combinatorial map \cite{mohar2001}; by Euler--Poincar\'e classification its genus is $g = 1 - \frac{1}{2}(|V|-|E|+|F_{\mathrm{int}}|+1) = 0$. Since $f_\infty$ is a single simple cycle, removing $f_\infty$ leaves a connected disk whose interior faces $F_{\mathrm{int}}$ form a connected dual graph $G_{\mathrm{dual}}$ (no cycle of interior edges can separate two non-empty subsets of $F_{\mathrm{int}}$ without crossing $E_{\mathrm{int}}$).
+(ii) Subtracting $|V_\partial| = |E_\partial| = L$ from \eqref{eq:disk-euler} gives $|V_{\mathrm{int}}| - |E_{\mathrm{int}}| + |F_{\mathrm{int}}| = 1$.
+(iii)--(iv) Since $G_{\mathrm{primal}}$ is connected and $P_\partial$ spans $V_\partial$ with $L-1$ edges and no cycles, extending $P_\partial$ to a spanning tree $T = P_\partial \sqcup T_{\mathrm{int}}$ of $G_{\mathrm{primal}}$ uses $|T_{\mathrm{int}}| = (|V|-1) - (L-1) = |V_{\mathrm{int}}|$ internal edges, which is precisely a spanning tree of $G_{\mathrm{primal}}/V_\partial$. On the genus-0 sphere $\hat{\calC}$, classical planar tree--cotree duality \cite[Ch.~2]{mohar2001} states that $E \setminus T$ is a spanning tree $T^*$ of the full dual graph $\hat{G}_{\mathrm{dual}}$ on $F_{\mathrm{int}} \sqcup \{f_\infty\}$. Because $P_\partial \subseteq T$, the unique edge of $E\setminus T$ incident to $f_\infty$ is the boundary edge $e_*$ (so $f_\infty$ is a leaf of $T^*$ attached via $e_*$). Deleting the leaf $f_\infty$ and its unique incident dual edge $e_*$ from $T^*$ leaves a spanning tree $T^*_{\mathrm{int}}$ of the internal dual graph $G_{\mathrm{dual}}$ on $F_{\mathrm{int}}$ with edge set $C_{\mathrm{int}} = E_{\mathrm{int}} \setminus T_{\mathrm{int}}$ of size $|F_{\mathrm{int}}| - 1$. The integer identities in (ii)--(iv) and concrete disk instances ($K_3$, $W_4$, $2\times 2$ grid) are verified in Lean~4 (\decl{disk_euler_total}, \decl{regimeA_cotree_count}, \decl{regimeB_tree_and_cotree_counts}, \decl{concrete_disks_verified}).
+\end{proof}
+
+\subsection{Global Edge-Space Gauge Equivalence and Simultaneous Facial Transport}
+Fix an arbitrary reference orientation $e = (\mathrm{src}(e) \to \mathrm{dst}(e))$ for each edge $e \in E$. For a link configuration $U \in \SU^E$ and any oriented walk $w = (s_1,\dots,s_m)$ along edges of $\calC$, let $H_w(U) := \prod_{r=1}^{m} U_{e_r}^{\epsilon_r}$ ($\epsilon_r = \pm 1$) denote the ordered walk holonomy. For each interior face $f \in F_{\mathrm{int}}$, fix a base vertex $v_f$ and write $H_f(U)$ for the cyclic face-boundary holonomy starting at $v_f$; similarly let $H_\partial(U)$ be the exterior boundary holonomy along $f_\infty$ based at $r \in V_\partial$.
+
+Given any vertex gauge field $g : V \to \SU$, define the gauge-transformed link configuration
+\begin{equation}\label{eq:gauge-action}
+  (g \cdot U)_e := g(\mathrm{src}(e))\, U_e\, g(\mathrm{dst}(e))^{-1} \qquad (\forall e \in E).
+\end{equation}
+
+\begin{theorem}[Global edge-space tree--cotree equivalence and simultaneous holonomy transport]\label{thm:edge-transport}
+Let $\calC$ be a certified simple-boundary combinatorial disk cellulation, and let $T = P_\partial \sqcup T_{\mathrm{int}} \subseteq E$ be a compatible rooted spanning tree (with root $r \in V_\partial$ and cotree $C = E \setminus T = \{e_*\} \sqcup C_{\mathrm{int}}$) from Lemma~\ref{lem:disk-counts}. For any $U_T \in \SU^T$ and $v \in V$, let $g_v(U_T) \in \SU$ be the unique ordered product of link variables along the unique $T$-path from $r$ to $v$ (with $g_r(U_T) = 1$). Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Product-Haar-preserving edge bijection:} The map $\Psi_T : \SU^T \times \SU^C \to \SU^T \times \SU^C$ defined by
+  \begin{equation}\label{eq:edge-bijection}
+    \Psi_T(U_T, U_C) := \Bigl(U_T,\; \bigl(g_{\mathrm{src}(e)}(U_T)\, U_e\, g_{\mathrm{dst}(e)}(U_T)^{-1}\bigr)_{e \in C}\Bigr)
+  \end{equation}
+  is a diffeomorphism preserving the product Haar measure $d\mu_T \otimes d\mu_C = d\mu_E$ on $\SU^E \simeq \SU^T \times \SU^C$.
+  \item \emph{Simultaneous facial-holonomy transport and tree trivialization:} Setting $\widetilde{U} := g(U_T) \cdot U$, we have $\widetilde{U}_e = 1$ identically for every tree edge $e \in T$ and $\widetilde{U}_e = (\Psi_T(U_T, U_C))_e$ for every cotree edge $e \in C$. Simultaneously, for every interior face $f \in F_{\mathrm{int}}$ and for the exterior boundary cycle $\partial\calC$ based at $r$,
+  \begin{equation}\label{eq:simultaneous-transport}
+    H_f(\widetilde{U}) = g_{v_f}(U_T)\, H_f(U)\, g_{v_f}(U_T)^{-1}, \qquad H_\partial(\widetilde{U}) = H_\partial(U) = \widetilde{U}_{e_*}^{\epsilon_*},
+  \end{equation}
+  where $\epsilon_* \in \{+1,-1\}$ is the orientation sign of $e_*$ along $f_\infty$. Consequently,
+  \begin{equation}\label{eq:density-reduction}
+    \prod_{f \in F_{\mathrm{int}}} K_{t_f}\bigl(H_f(U)\bigr) = \prod_{f \in F_{\mathrm{int}}} K_{t_f}\bigl(H_f(\mathbf{1}_T, W_C)\bigr) \qquad \bigl(W_C := \mathrm{pr}_2(\Psi_T(U_T, U_C))\bigr)
+  \end{equation}
+  is completely independent of the $|V|-1$ tree variables $U_T \in \SU^T$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) The explicit inverse $\Psi_T^{-1}(U_T, W_C) = \bigl(U_T,\; (g_{\mathrm{src}(e)}(U_T)^{-1} W_e g_{\mathrm{dst}(e)}(U_T))_{e \in C}\bigr)$ satisfies $\Psi_T^{-1}\circ\Psi_T = \mathrm{id}$ and $\Psi_T\circ\Psi_T^{-1} = \mathrm{id}$ for any group (proved in Lean~4 as \texttt{edgeTreeCotreeEquiv}). At each fixed $U_T \in \SU^T$, the map on the cotree fiber $\SU^C$ acts independently on each factor $e \in C$ by left multiplication by $g_{\mathrm{src}(e)}(U_T)$ and right multiplication by $g_{\mathrm{dst}(e)}(U_T)^{-1}$. By bi-invariance of Haar measure on $\SU$ and Tonelli's theorem, $(\Psi_T)_*(d\mu_T \otimes d\mu_C) = d\mu_T \otimes d\mu_C$.
+
+(ii) Along every tree edge $e = (u \to v) \in T$ directed away from $r$, the path potential satisfies $g_v(U_T) = g_u(U_T) U_e$, so $(g(U_T)\cdot U)_e = g_u U_e g_v^{-1} = 1$ (and similarly if $e$ is directed toward $r$; proved in Lean~4 as \decl{treeEdge_gauged_to_one}). For any connected walk $w$ from $u$ to $v$, telescoping adjacent interior factors $g(w_k)^{-1} g(w_k) = 1$ yields $H_w(g \cdot U) = g(u) H_w(U) g(v)^{-1}$ (proved by walk induction in Lean~4 as \decl{walkHolonomy_gaugeTransform}). For each closed face walk ($u = v = v_f$), class invariance of $K_{t_f}$ implies $K_{t_f}(H_f(U)) = K_{t_f}(H_f(\widetilde{U})) = K_{t_f}(H_f(\mathbf{1}_T, W_C))$ (\decl{closedWalk_classFn_gauge_invariant}). For the boundary cycle $f_\infty$ based at $r$, $g_r(U_T) = 1$ gives $H_\partial(U) = H_\partial(\widetilde{U}) = H_\partial(\mathbf{1}_T, W_C)$; since every boundary edge in $P_\partial = E_\partial \setminus \{e_*\}$ lies in $T$ and has $\widetilde{U}_e = 1$, only the single closing edge $e_*$ survives, giving $H_\partial(U) = W_{e_*}^{\epsilon_*}$.
+\end{proof}
+
+\subsection{Dual Spanning-Tree Collapse and Exact Original-Edge Area Law}
+\begin{theorem}[Original-edge evaluation in Regimes~A and~B]\label{thm:original-edge-closure}
+Let $\calC$ be a certified simple-boundary combinatorial disk cellulation with total dimensionless area $T_{\mathrm{tot}} = \sum_{f \in F_{\mathrm{int}}} t_f$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Regime~A (Fixed boundary arcs $b_\partial \in \SU^{E_\partial}$):} Integrating over all original internal edge variables $U_{\mathrm{int}} \in \SU^{E_{\mathrm{int}}}$ yields the exact boundary-conditioned heat kernel
+  \begin{equation}\label{eq:regimeA}
+    Z_{\calC}^{\mathrm{int}}(b_\partial) := \int_{\SU^{E_{\mathrm{int}}}} \prod_{f \in F_{\mathrm{int}}} K_{t_f}\bigl(H_f(U_{\mathrm{int}}, b_\partial)\bigr)\,d\mu_{E_{\mathrm{int}}}(U_{\mathrm{int}}) = K_{T_{\mathrm{tot}}}\bigl(H_\partial(b_\partial)\bigr).
+  \end{equation}
+  \item \emph{Regime~B (Full original-edge integral with free boundary):} Integrating over all original edge variables $U \in \SU^E$ gives unit partition function $Z_{\calC}^{\mathrm{edge}} := \int_{\SU^E} \prod_{f \in F_{\mathrm{int}}} K_{t_f}(H_f(U))\,d\mu_E(U) = 1$, strictly positive probability measure $d\mathbb{P}_{\calC}^{\mathrm{edge}}(U) := \prod_{f\in F_{\mathrm{int}}} K_{t_f}(H_f(U))\,d\mu_E(U)$, and for every irreducible label $n \in \N$, the exact simple-loop area law
+\begin{equation}\label{eq:regimeB}
+  \begin{aligned}
+    \E_{\calC}^{\mathrm{edge}}\bigl[W_n(H_\partial)\bigr]
+    &:= \int_{\SU^E} W_n\bigl(H_\partial(U)\bigr) \prod_{f \in F_{\mathrm{int}}} K_{t_f}\bigl(H_f(U)\bigr)\,d\mu_E(U) \\
+    &= \exp\!\left(-\frac{n(n+2)}{4}\sum_{f \in F_{\mathrm{int}}} t_f\right).
+  \end{aligned}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove (i) first; (ii) then follows cleanly.
+
+\emph{Proof of (i) (Regime~A).} Keep $b_\partial \in \SU^{E_\partial}$ fixed and choose a boundary-rooted spanning forest $T_{\mathrm{int}} \subseteq E_{\mathrm{int}}$ of $V_{\mathrm{int}}$ from Lemma~\ref{lem:disk-counts}(iii). For every boundary vertex $v \in V_\partial$, set $g_v := 1$; for every interior vertex $v \in V_{\mathrm{int}}$, let $g_v(U_{T_{\mathrm{int}}})$ be the unique $T_{\mathrm{int}}$-path product from the boundary root of $v$'s tree component to $v$. Because $g_v \equiv 1$ on $V_\partial$, the gauge transformation $g \cdot (U_{\mathrm{int}}, b_\partial)$ leaves every boundary edge $b_e$ ($e \in E_\partial$) strictly unchanged, trivializes every $e \in T_{\mathrm{int}}$ to $1$, and acts as a product-Haar-preserving bijection on $\SU^{E_{\mathrm{int}}} = \SU^{T_{\mathrm{int}}} \times \SU^{C_{\mathrm{int}}}$ by the exact same bi-invariance argument as Theorem~\ref{thm:edge-transport}(i). Integrating out $U_{T_{\mathrm{int}}} \in \SU^{T_{\mathrm{int}}}$ contributes factor $1$, leaving an integral over the $|F_{\mathrm{int}}|-1$ cotree variables $W_{C_{\mathrm{int}}} \in \SU^{C_{\mathrm{int}}}$.
+
+By Lemma~\ref{lem:disk-counts}(iii), $C_{\mathrm{int}}$ is a spanning tree $T^*_{\mathrm{int}}$ of the internal dual graph $G_{\mathrm{dual}}$ on $F_{\mathrm{int}}$. We proceed by induction on $|F_{\mathrm{int}}| \ge 1$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item If $|F_{\mathrm{int}}| = 1$, then $C_{\mathrm{int}} = \emptyset$; all internal tree edges are trivialized to $1$, so the single bounded face holonomy equals the boundary cycle holonomy $H_\partial(b_\partial)$ (up to conjugation/inversion, both preserved by $K_{t_f}$), giving $K_{t_1}(H_\partial(b_\partial))$.
+  \item If $|F_{\mathrm{int}}| \ge 2$, the finite tree $T^*_{\mathrm{int}}$ has a leaf face $f_1 \in F_{\mathrm{int}}$ incident to a unique dual-tree edge $e_1 \in C_{\mathrm{int}}$ separating $f_1$ from its unique neighbor $f_2 \in F_{\mathrm{int}}$. Because $e_1$ appears in no other face and $f_1$ has no other cotree edge, the link variable $w := W_{e_1}$ enters \emph{only} the two factors $K_{t_{f_1}}(H_{f_1})$ and $K_{t_{f_2}}(H_{f_2})$, once positively and once negatively (as the two half-edges of $e_1$ traverse the oriented face boundaries in opposite directions). Cyclically shifting both face holonomies by conjugation invariance writes their product as $K_{t_{f_1}}(A w)\, K_{t_{f_2}}(w^{-1} B)$ where $A$ and $B$ do not depend on $w$. By Fubini's theorem (all factors are bounded continuous) and Theorem~\ref{thm:migdal}, integrating out $w \in \SU$ produces $K_{t_{f_1}+t_{f_2}}(AB)$, which is precisely the face holonomy of the merged face $f_1 \cup_{e_1} f_2$ obtained by deleting $e_1$ from $\calC$ and contracting the leaf $(f_1, e_1)$ of $T^*_{\mathrm{int}}$!
+\end{itemize}
+Repeating this $|F_{\mathrm{int}}| - 1$ times merges all interior faces into a single disk face of area $\sum_{f \in F_{\mathrm{int}}} t_f$ whose boundary holonomy is $H_\partial(b_\partial)$, yielding \eqref{eq:regimeA}.
+
+\emph{Proof of (ii) (Regime~B).} Applying Theorem~\ref{thm:edge-transport} with $T = P_\partial \sqcup T_{\mathrm{int}}$ and integrating out $U_T \in \SU^T$ (mass $1$) expresses the full-edge integral as
+\[
+  \int_{\SU} W_n(W_{e_*}^{\epsilon_*}) \left(\int_{\SU^{C_{\mathrm{int}}}} \prod_{f \in F_{\mathrm{int}}} K_{t_f}\bigl(H_f(\mathbf{1}_T, W_{e_*}, W_{C_{\mathrm{int}}})\bigr)\,d\mu_{C_{\mathrm{int}}}\right) dW_{e_*}.
+\]
+The inner integral over $W_{C_{\mathrm{int}}}$ is precisely the Regime~A gauge-fixed integral with fixed boundary holonomy $H_\partial = W_{e_*}^{\epsilon_*}$, which equals $K_{T_{\mathrm{tot}}}(W_{e_*}^{\epsilon_*})$ by (i). Since $W_n(h^{-1}) = W_n(h)$ and $K_t(h^{-1}) = K_t(h)$, substituting $h = W_{e_*}^{\epsilon_*}$ gives
+\[
+  \E_{\calC}^{\mathrm{edge}}[W_n(H_\partial)] = \int_{\SU} W_n(h)\, K_{T_{\mathrm{tot}}}(h)\, dh.
+\]
+Strict positivity $K_{t_f} > 0$ (Theorem~\ref{thm:positivity}) ensures $d\mathbb{P}_{\calC}^{\mathrm{edge}}$ is a strictly positive measure, while $n=0$ ($W_0 \equiv 1$) gives $Z_{\calC}^{\mathrm{edge}} = \int_{\SU} K_{T_{\mathrm{tot}}}(h)\,dh = 1$. Finally, expanding $K_{T_{\mathrm{tot}}}$ via \eqref{eq:hk-def} and integrating term-by-term (justified by uniform convergence in Theorem~\ref{thm:semigroup}) with Lemma~\ref{lem:ortho-cg}(i) yields
+\[
+  \int_{\SU} \frac{\chi_n(h)}{n+1} \sum_{m=0}^{\infty} (m+1) e^{-T_{\mathrm{tot}} c_m} \chi_m(h)\,dh = \frac{n+1}{n+1} e^{-T_{\mathrm{tot}} c_n} = \exp\!\left(-\frac{n(n+2)}{4} T_{\mathrm{tot}}\right),
+\]
+establishing \eqref{eq:regimeB}.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_tree_cotree_gauge_fixing.pdf}
+\caption{Tree--cotree gauge fixing and dual spanning-tree elimination in Regimes~A and~B. \textbf{(a)} Cyclic three-spoke $K_3$ disk ($V=4, E=6, F_{\mathrm{int}}=3, V_{\mathrm{int}}=1, E_{\mathrm{int}}=3$) under fixed boundary arcs $a,b,c$: gauging one internal tree spoke $x \to 1$ leaves $|T^*_{\mathrm{int}}|=2$ internal cotree spokes $v,w$ collapsed via two Migdal moves. \textbf{(b)} $2\times 2$ square grid disk ($V=9, E=12, F_{\mathrm{int}}=4, L=8$) under full original-edge integration: the rooted spanning tree $T$ ($|T|=8$, green) is trivialized identically to $1$, leaving the closing boundary edge $e_*$ ($\widetilde{U}_{e_*}=H_\partial$, blue) and the dual spanning tree $T^*_{\mathrm{int}}$ ($3$ red dashed edges) collapsed in order $F_2 \to F_4 \to F_3 \to F_1$ (purple arrows), verified symbolically with noncommutative words in \texttt{verify\_zero\_float.py}.}
+\label{fig:tree-cotree}
+\end{figure}
+
+\section{Schedule Independence and Closed-Sphere (\texorpdfstring{$S^2$}{S2}) Comparison}\label{sec:schedules}
+
+\subsection{Explicit Binary Elimination Schedules}
+Independently of the geometric tree--cotree realization, a \emph{binary face-elimination schedule} $S$ over a finite face set $F_{\mathrm{int}}$ is a binary tree whose leaves are labeled by elements of $F_{\mathrm{int}}$ (each face appearing exactly once). Writing the explicit leaf base case and recursive merge rule cleanly without notation overloading:
+\begin{align}
+  A_{\mathrm{leaf}(f)}(a,b) &:= K_{t_f}(ab), \label{eq:sched-leaf} \\
+  A_{\mathrm{merge}(L,R)}(a,b) &:= \int_{\SU} A_L(a, x)\, A_R(x^{-1}, b)\, dx. \label{eq:sched-merge}
+\end{align}
+
+\begin{proposition}[Schedule evaluation, independence, and consistency with the original-edge integral]\label{prop:schedule}
+For every certified disk cellulation $\calC$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item Every valid binary elimination schedule $S$ covering $F_{\mathrm{int}}$ satisfies $A_{\calC,S}(a,b) = K_{\sum_{f \in F_{\mathrm{int}}} t_f}(ab)$ for all $a,b \in \SU$; hence $A_{\calC,S_1} = A_{\calC,S_2}$ for any two valid schedules $S_1, S_2$.
+  \item Setting $a = 1$ and $b = H_\partial(b_\partial)$, the schedule evaluator agrees identically with the physical original-edge Regime~A amplitude \eqref{eq:regimeA}:
+  \[
+    Z_{\calC}^{\mathrm{int}}(b_\partial) = A_{\calC,S}\bigl(1, H_\partial(b_\partial)\bigr) = K_{T_{\mathrm{tot}}}\bigl(H_\partial(b_\partial)\bigr).
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Structural induction on $S$: the leaf case \eqref{eq:sched-leaf} is immediate; at a merge node $\mathrm{merge}(L,R)$, the induction hypotheses give $A_L(a,x) = K_{T(L)}(ax)$ and $A_R(x^{-1},b) = K_{T(R)}(x^{-1}b)$, so \eqref{eq:sched-merge} evaluates by Theorem~\ref{thm:migdal} to $K_{T(L)+T(R)}(ab)$. Because every valid schedule lists each $f \in F_{\mathrm{int}}$ once, $T(S) = \sum_{f\in F_{\mathrm{int}}} t_f$ is permutation-invariant (formalized in Lean~4 as \decl{evalScheduleMode_eq_heatMode} and \decl{schedule_amplitude_invariant}). (ii) Compare directly with Theorem~\ref{thm:original-edge-closure}(i).
+\end{proof}
+
+\subsection{Free-Boundary Disk vs.\ Closed-Sphere (\texorpdfstring{$S^2$}{S2}) Simple-Loop Expectation}
+As noted in the referee review of version~1, the pure exponential area law $\exp(-c_n T_{\mathrm{in}})$ requires a free-boundary (or planar $\R^2$) exterior: on a compact surface without boundary such as $S^2$, the exterior cap of finite area $T_{\mathrm{out}} > 0$ also carries a heat-kernel weight $K_{T_{\mathrm{out}}}(H_\partial^{-1})$ that modifies the Wilson expectation.
+
+\begin{proposition}[Exact closed-sphere $S^2$ expectation and planar-exterior limit]\label{prop:s2}
+Let $C$ be a simple closed loop partitioning the 2-sphere $S^2$ into two certified disk cellulations of total dimensionless areas $T_{\mathrm{in}} > 0$ and $T_{\mathrm{out}} > 0$. Applying Theorem~\ref{thm:original-edge-closure}(i) to both disks yields the closed-sphere partition function $Z_{S^2}(T_{\mathrm{in}}+T_{\mathrm{out}}) = \int_{\SU} K_{T_{\mathrm{in}}}(h) K_{T_{\mathrm{out}}}(h^{-1})\,dh = K_{T_{\mathrm{in}}+T_{\mathrm{out}}}(I) = \sum_{k=0}^{\infty} (k+1)^2 e^{-(T_{\mathrm{in}}+T_{\mathrm{out}})c_k}$ and the exact normalized Wilson-loop expectation
+\begin{equation}\label{eq:s2-wilson}
+  \begin{aligned}
+    \E_{S^2}\bigl[W_n(C)\bigr]
+    &= \frac{\int_{\SU} W_n(h)\, K_{T_{\mathrm{in}}}(h)\, K_{T_{\mathrm{out}}}(h^{-1})\,dh}{Z_{S^2}(T_{\mathrm{in}}+T_{\mathrm{out}})} \\
+    &= \frac{\frac{1}{n+1}\sum_{q=0}^{\infty}\sum_{p=0}^{\infty} (p+1)(q+1) N_{n,p}^q\, e^{-T_{\mathrm{in}} c_p - T_{\mathrm{out}} c_q}}{\sum_{k=0}^{\infty} (k+1)^2 e^{-(T_{\mathrm{in}}+T_{\mathrm{out}}) c_k}},
+  \end{aligned}
+\end{equation}
+where $N_{n,p}^q \in \{0,1\}$ is the Clebsch--Gordan fusion coefficient \eqref{eq:fusion}. In the infinite-exterior (planar $\R^2$) limit $T_{\mathrm{out}} \to \infty$ at fixed $T_{\mathrm{in}} > 0$,
+\begin{equation}\label{eq:s2-limit}
+  \lim_{T_{\mathrm{out}}\to\infty} \E_{S^2}\bigl[W_n(C)\bigr] = e^{-T_{\mathrm{in}} c_n} = \E_{\calC}^{\mathrm{edge}}\bigl[W_n(H_\partial)\bigr].
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Expanding $K_{T_{\mathrm{in}}}(h)$ and $K_{T_{\mathrm{out}}}(h^{-1}) = K_{T_{\mathrm{out}}}(h)$ via \eqref{eq:hk-def} and integrating term-by-term (justified by uniform Casimir majorants) with Lemma~\ref{lem:ortho-cg}(iii) immediately gives the numerator of \eqref{eq:s2-wilson}, while Theorem~\ref{thm:semigroup} at $g = I$ gives $Z_{S^2} = K_{T_{\mathrm{in}}+T_{\mathrm{out}}}(I) = \sum_{k\ge 0} (k+1)^2 e^{-(T_{\mathrm{in}}+T_{\mathrm{out}}) c_k}$. As $T_{\mathrm{out}} \to \infty$, since $c_0 = 0$ and $c_k \ge c_1 = 3/4 > 0$ for all $k \ge 1$, the denominator converges to $1 + O(e^{-3(T_{\mathrm{in}}+T_{\mathrm{out}})/4}) \to 1$. In the numerator, all $q \ge 1$ terms are $O(e^{-3 T_{\mathrm{out}}/4}) \to 0$ uniformly (by the majorant $\sum_{p,q} (p+1)(q+1) e^{-T_{\mathrm{in}} c_p - T_{\mathrm{out}} c_q}$), leaving only $q = 0$. Since $N_{n,p}^0 = \delta_{np}$, the $q=0$ term equals $\frac{1}{n+1}(n+1) e^{-T_{\mathrm{in}} c_n} = e^{-T_{\mathrm{in}} c_n}$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_heat_kernel_and_area_law.pdf}
+\caption{\textbf{(a)} Strict pointwise positivity of $K_t(\theta) > 0$ across all class angles $\theta \in [0,\pi]$ and positive times $t \in \{0.25, 0.5, 1.0, 2.0, 4.0\}$ evaluated by the singularity-free Jacobi triple product representation \eqref{eq:jacobi-hk}, agreeing with the character series \eqref{eq:hk-def} to $< 10^{-12}$. \textbf{(b)} Exact free-boundary disk / $\R^2$ simple-loop area law $\exp(-c_n T_{\mathrm{in}})$ ($n=1,2,3$) contrasted with exact finite-area closed-sphere $S^2$ expectations \eqref{eq:s2-wilson} at $T_{\mathrm{out}}=2$ (dashed) and $T_{\mathrm{out}}=8$ (dotted), illustrating the quantitative convergence $\E_{S^2}[W_n(C)] \to e^{-c_n T_{\mathrm{in}}}$ as $T_{\mathrm{out}}\to\infty$.}
+\label{fig:hk-area}
+\end{figure}
+
+\section{Formal Verification, Exact Signatures, and Reproducibility}\label{sec:audit}
+
+The companion MIT-licensed repository \cite{eriksson2026repo} (\url{https://github.com/lluiseriksson/exact-2d-su2-yang-mills-lean-v2}, release tag \texttt{v1.0.0}) provides two independent, CI-executed machine-verification tiers plus the figure-generation script:
+
+\subsection{Tier~1: Standalone Zero-Mathlib Lean~4.36.0 Formalization}
+The file \decl{lean/Exact2DSU2YangMills.lean} compiles cleanly under \decl{lean -DwarningAsError=true} using Lean~4.36.0 \cite{demoura2021} core (\texttt{Init}) only, with \emph{zero} Mathlib dependency, \emph{zero} \texttt{sorry}, \emph{zero} warnings, \emph{zero} \decl{native_decide}, and \emph{zero} custom axioms. To make the exact formal statements inspectable directly inside this PDF, representative kernel-checked signatures are shown below:
+\begin{lstlisting}
+def edgeTreeCotreeEquiv {V T_idx C_idx : Type}
+    (pot : (T_idx -> G) -> V -> G) (src dst : C_idx -> V) :
+    Equiv ((T_idx -> G) x (C_idx -> G)) ((T_idx -> G) x (C_idx -> G))
+
+theorem walkHolonomy_gaugeTransform {V E : Type} (src dst : E -> V)
+    (g : V -> G) (U : E -> G) {u v : V} {w : List (WalkStep E)}
+    (hw : IsWalk src dst u v w) :
+    walkHolonomy (gaugeTransform src dst g U) w =
+      g u * walkHolonomy U w * (inv (g v))
+
+theorem treeEdge_gauged_to_one {n : Nat} (T : RootedTreeOrder n)
+    (U_T : Fin n -> G) (j : Fin n) :
+    let k : Fin (n + 1) := <j.val + 1, Nat.succ_lt_succ j.isLt>
+    treePotential T U_T (T.parent k) * U_T j * inv (treePotential T U_T k) = one
+
+theorem chebU_clebsch_gordan : forall (m n : Nat) (x : Int), m <= n ->
+    chebU n x * chebU m x = cgSum n m x
+
+theorem schedule_amplitude_invariant {F : Type} {R : Type u} (M : ExpModel R)
+    (area : F -> Nat) (S1 S2 : ElimSchedule F)
+    (hp : ListPerm S1.leaves S2.leaves) (n : Nat) :
+    evalScheduleMode M area S1 n = evalScheduleMode M area S2 n
+\end{lstlisting}
+Executing \decl{lean/AuditAxioms.lean} audits all 29 principal declarations across six sections:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \emph{Concrete non-abelian $\SU$ subgroup $Q_8$ (2):} \decl{Q8.q8_nonabelian}, \decl{Q8.q8_trace_isClassFn}.
+  \item \emph{Local gauge equivalences (5):} \decl{threeSpokeGaugeEquiv}, \decl{threeSpoke_holonomies_conjugate}, \decl{threeSpoke_class_density_factorizes}, \decl{finiteStarGaugeEquiv}, \decl{finiteStar_diag_invariant_slice}.
+  \item \emph{Global spanning-tree \& edge-space transport (7):} \decl{vertexTreeGaugeEquiv}, \decl{treePotential_zero}, \decl{treePotential_step}, \decl{edgeTreeCotreeEquiv}, \decl{walkHolonomy_gaugeTransform}, \decl{closedWalk_classFn_gauge_invariant}, \decl{treeEdge_gauged_to_one}.
+  \item \emph{Combinatorial disk invariants (4):} \decl{disk_euler_total}, \decl{regimeA_cotree_count}, \decl{regimeB_tree_and_cotree_counts}, \decl{concrete_disks_verified}.
+  \item \emph{Chebyshev, Clebsch--Gordan \& exact moments (6):} \decl{chebU_one}, \decl{chebU_neg_one}, \decl{chebU_clebsch_gordan}, \decl{firstRailMoment_closed_form}, \decl{weylMoment_centralBinom_recurrence}, \decl{casimir4_eq_sq_sub_one}.
+  \item \emph{Modewise heat semigroup \& schedule invariance (5):} \decl{heatMode_semigroup}, \decl{wilson_trivial_normalization}, \decl{evalScheduleMode_eq_heatMode}, \decl{schedule_amplitude_invariant}, \decl{scheduleOfNonempty_eval}.
+\end{itemize}
+Every audited declaration depends exclusively on subsets of Lean's three standard kernel axioms \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\} (with \texttt{Q8.q8\_nonabelian} depending on no axioms at all). We emphasize honestly that this zero-Mathlib Lean layer checks the exact algebraic, group-theoretic, combinatorial, and modewise structures, while real/complex Lebesgue measure theory, dominated convergence, and the analytic Jacobi triple product are proved analytically in Sections~\ref{sec:weyl}--\ref{sec:schedules} (with Mathlib measure-theoretic formalization treated separately in \cite{eriksson2026conditioned}).
+
+\subsection{Tier~2: AST-Audited Zero-Float Symbolic Verification and CI}
+The script \texttt{verification/verify\_zero\_float.py} contains a self-auditing Python AST gate rejecting any floating-point constant, \texttt{float()}/\texttt{Float()} cast, \texttt{.evalf()}/\texttt{N()} call, or numerical library import (\texttt{math}, \texttt{numpy}, \texttt{scipy}, \texttt{mpmath}, \texttt{decimal}, \texttt{random}). Under \texttt{pytest -W error} (7/7 tests passing in GitHub Actions CI on release \texttt{v1.0.0}), it verifies symbolically:
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item First-rail $S^3$ hyperspherical Jacobian moments $\int_0^{\pi/2} (\cos^2\alpha)^k \cdot 2\sin\alpha\cos\alpha\,d\alpha = \frac{1}{k+1}$ for $0 \le k \le 12$.
+  \item Exact Weyl moments $\mu_{2k} = C_k/4^k$ ($0 \le k \le 12$) and Chebyshev orthogonality $(2/\pi)\int_0^\pi U_n U_m \sin^2\theta\,d\theta = \delta_{nm}$ for $0 \le n,m \le 8$.
+  \item Singularity-free orbital Chebyshev law $\int_0^1 U_m(\cos\alpha\cos\beta-(2u-1)\sin\alpha\sin\beta)\,du = U_m(\cos\alpha)U_m(\cos\beta)/(m+1)$ for $0 \le m \le 8$, including explicit $\cos\alpha = \pm 1$ endpoints.
+  \item Exact formal power-series equivalence of \eqref{eq:hk-def} and the Jacobi triple product heat kernel \eqref{eq:jacobi-hk} in $\mathbb{Q}[x][[q]]$ through degree $q^{28}$.
+  \item Exact noncommutative free-group word transport on both the $K_3$ three-spoke disk (Regime~A) and the $2\times 2$ square grid disk ($V=9,E=12,F_{\mathrm{int}}=4$, Regime~B), confirming trivialization of all 8 tree edges, simultaneous conjugation of all 4 face holonomies, exact preservation $H_\partial = \widetilde{U}_{e_*}$, and telescopic Migdal collapse along the 3-edge dual spanning tree $F_2 \to F_4 \to F_3 \to F_1$.
+  \item Exact $S^2$ Clebsch--Gordan fusion coefficients $N_{n,p}^q$ for $0 \le n,p,q \le 4$.
+\end{enumerate}
+
+\section{Scope Limits and Open Frontiers}\label{sec:scope}
+
+Within the finite two-dimensional $\SU$ heat-kernel lattice model on certified simple-boundary combinatorial disks, the analytic and original-edge evaluation chain is now closed completely. The following boundaries remain deliberately outside the scope of this work:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Non-simple and self-intersecting loops:} Loops with transverse crossings require Makeenko--Migdal crossing/skein identities rather than single-disk Migdal collapse.
+  \item \emph{Higher-genus surfaces and continuum measure:} Partition functions and loop expectations on genus-$g \ge 1$ compact surfaces ($Z_{\Sigma_g}(T) = \sum_{n\ge 0} d_n^{2-2g} e^{-T c_n}$) and projective-limit continuum Yang--Mills measures \cite{driver1992,sengupta1997,levy2003} are not constructed here.
+  \item \emph{General compact groups and four dimensions:} Extending the explicit $S^3$/Chebyshev formulas to $\mathrm{SU}(N_c)$ ($N_c \ge 3$) requires Weyl's character formula on higher-rank maximal tori; four-dimensional lattice or continuum Yang--Mills theory is completely outside scope.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
